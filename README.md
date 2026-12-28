@@ -55,7 +55,7 @@ For access from other computers, use HTTPS through a reverse proxy or a private-
 1. Clone this repository and install the package into a virtual environment (or run `scripts/bootstrap.sh` / `scripts/bootstrap.ps1`).
 2. Configure the service URL, that computer's token, and explicit project mappings with `agent-hub configure`.
 3. Run `agent-hub setup` to merge the MCP entry and hooks into each installed client, then check with `agent-hub doctor`. Setup also asks once for an optional private skills repository; see [skills](skills/README.md).
-4. Run the capture watcher (`agent-hub watch`) on the host where the agent actually runs, and add it to that system's startup tasks using [the client guide](docs/CLIENTS.md).
+4. Run the capture watcher (`agent-hub watch`) on the host where the agent actually runs, and add it to that system's startup tasks using [the client guide](docs/CLIENTS.md). On Windows, add `-InstallWatcher` to `scripts/bootstrap.ps1` to [start it in the background](docs/CLIENTS.md#windows-background-watcher) now and at sign-in.
 
 [The client guide](docs/CLIENTS.md) has the exact commands, hook behavior, mapping examples, parser versions and client limitations. **T3 setup targets its underlying provider on the T3 host**, and `agent-hub sync-t3` captures T3's saved history read-only, following a thread across providers. A phone or browser that only controls that host needs no watcher.
 

@@ -68,7 +68,13 @@ py -3 -m venv .venv
 .\.venv\Scripts\agent-hub.exe watch
 ```
 
-Alternatively, run `scripts/bootstrap.ps1 -Url https://memory.example.com -Map 'C:\Projects\Atlas=atlas' -TokenFile 'C:\Private\machine.token'`. It installs the package and configures the selected clients. Its `-Clients` parameter defaults to Codex and Claude. Use your organization's normal PowerShell script policy; the helper does not alter it.
+Alternatively, run the bootstrap helper. It installs the package and configures the selected clients. Its `-Clients` parameter defaults to Codex and Claude. Follow your organization's normal PowerShell script policy.
+
+```powershell
+.\scripts\bootstrap.ps1 -Url https://memory.example.com -Map 'C:\Projects\Atlas=atlas' -TokenFile 'C:\Private\machine.token' -InstallWatcher
+```
+
+The optional `-InstallWatcher` switch installs the [Windows background watcher](#windows-background-watcher) after `doctor` succeeds. Omit it to keep startup under your control.
 
 The core client and MCP gateway use Python and explicit process arguments. Native Windows lifecycle execution still needs validation on your installed client. Codex command hooks run through a native shell; setup rejects shell metacharacters in their installation/configuration paths. Codex has had Windows quoting defects, so check that a hook actually runs. If it does not, use `setup --no-hooks`, explicitly configure transcript capture paths, run the watcher, and retrieve startup context with the memory tools. Current runner behavior is visible in [Codex's command runner source](https://github.com/openai/codex/blob/main/codex-rs/hooks/src/engine/command_runner.rs).
 
@@ -264,7 +270,28 @@ On macOS, create `~/Library/LaunchAgents/com.agent-hub.watch.plist` with your ac
 
 Load it with `launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.agent-hub.watch.plist"`. After editing an already loaded job, unload it with `launchctl bootout` using the same domain/path, then load it again. Include the actual Codex binary directory and any custom `CODEX_HOME` in its environment. XML-escape special characters in paths.
 
-On Windows, create a Task Scheduler task for your own account, triggered at logon. Set **Program/script** to the absolute `.venv\Scripts\python.exe`. Set **Add arguments** to `-m agent_hub.cli --config "C:\Users\me\.config\agent-hub\client.json" watch`. Set **Start in** to the repository directory, select restart on failure, and prevent concurrent instances. The scheduled task needs the provider's actual profile environment and Codex executable on its `PATH`. A token file avoids dependence on an interactive PowerShell environment.
+#### Windows background watcher
+
+For an existing checkout, stop any foreground watcher and run the installer from the repository root as the user who runs the coding clients. This skips bootstrap and leaves your client settings alone.
+
+```powershell
+.\scripts\install-windows-watcher.ps1
+Get-ScheduledTask -TaskPath '\' -TaskName 'Agent Hub Watcher' | Select-Object State
+```
+
+The installer registers **Agent Hub Watcher** for the signed-in user and requests an immediate start. Task Scheduler starts it again at sign-in, retries failures after one minute, and checks every ten minutes without launching a second instance. The task can run on battery power. It uses the checkout's `pythonw.exe` so no PowerShell or console window needs to stay open.
+
+Check for `Running` and a fresh startup entry in `watch.log` beside `client.json`. The installer uses `$env:XDG_CONFIG_HOME\agent-hub` if set, otherwise `$env:USERPROFILE\.config\agent-hub`. Use a token file accessible to that account. Make sure its sign-in environment includes the Codex executable on `PATH` and any custom `CODEX_HOME`.
+
+**Existing tasks.** The installer leaves a task of the same name unchanged. To migrate a PowerShell task, export it as a backup and stop it. Confirm the old watcher has exited. Edit the existing action in Task Scheduler using your absolute paths, then run the task and check the log.
+
+| Action field | Example |
+| --- | --- |
+| Program/script | `C:\Tools\agent-hub\.venv\Scripts\pythonw.exe` |
+| Add arguments | `"C:\Tools\agent-hub\scripts\watch-windows.pyw" --config "C:\Users\me\.config\agent-hub\client.json" --timeout 180` |
+| Start in | `C:\Tools\agent-hub` |
+
+To remove the background watcher, disable the task, end it, then delete it in Task Scheduler. This leaves the configuration, log and queued jobs in place.
 
 ## Source adapters and backfill
 

@@ -1,7 +1,7 @@
 include requirements.lock NOTICE.md AGENTS.md CLAUDE.md .dockerignore .gitignore .gitattributes
 recursive-include docs *.md *.json *.png
 recursive-include deploy *
-recursive-include scripts *.sh *.ps1 *.py *.cjs
+recursive-include scripts *.sh *.ps1 *.py *.pyw *.cjs
 recursive-include mcps *.md
 recursive-include plugins *.md
 recursive-include skills *.md

@@ -487,6 +487,8 @@ class CodexRpc:
         self.process = subprocess.Popen(
             [executable, "app-server", "--stdio"], stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+            # A console child of pythonw.exe would otherwise open its own window.
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             encoding="utf-8", bufsize=1,
         )
         self.inbox: queue.Queue[str | None] = queue.Queue()

@@ -838,6 +838,7 @@ for line in sys.stdin:
     real_popen = subprocess.Popen
     def fake_popen(argv, **kwargs):
         assert argv == ["codex-test", "app-server", "--stdio"]
+        assert kwargs["creationflags"] == getattr(subprocess, "CREATE_NO_WINDOW", 0)
         return real_popen([sys.executable, str(script)], **kwargs)
     monkeypatch.setattr(adapters.subprocess, "Popen", fake_popen)
     result = export_codex_thread("thread-test", machine="m", executable="codex-test")
