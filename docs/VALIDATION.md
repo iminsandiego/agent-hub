@@ -1,3 +1,11 @@
+## Windows background watcher (unreleased), December 28, 2026
+
+On Windows 11 with CPython 3.12.10, `python -m pytest -q` reported 432 passed, 24 skipped and one Starlette test-client deprecation warning. The launcher test ran `pythonw.exe` with a synthetic profile in a path containing spaces. It checked an empty queue, an invalid timeout, both exit codes and the appended log. The synthetic Codex RPC test also checked the child process creation flags.
+
+Windows PowerShell 5.1 and PowerShell 7.7 smoke checks used temporary copies with simulated setup and task registration. They covered default bootstrap, opt-in installation, a failed `doctor` check, an existing task and in-memory construction of the scheduled task with both triggers. These checks did not validate a fresh task registration or a sign-in cycle.
+
+`python -m build` produced the wheel and source archive. The archive contained the launcher, installer and bootstrap scripts. The wheel contained the updated Codex adapter.
+
 ## Watcher upload timeout (unreleased), November 19, 2026
 
 Windows 11, CPython 3.12.10: `python -m pytest -q` ran 446 tests, 422 passed and 24 skipped (the POSIX-only skills tests). New in `tests/test_clients.py`: `watch --timeout` refuses 0 and 601, passes 180 to the one upload client that every queue drain reuses, and closes that client when the watcher stops; without the change the test fails because `watch` does not accept `--timeout`. The owner's Windows work computer has run its logon watcher task with `watch --timeout 180` from an uncommitted copy of this change; its `watch.log` shows no timeout errors. Not run: macOS or Linux watchers.

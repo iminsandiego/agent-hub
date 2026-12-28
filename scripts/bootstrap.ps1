@@ -4,7 +4,8 @@ param(
     [string[]]$Map = @(),
     [string]$TokenFile,
     [string]$Project,
-    [string[]]$Clients = @('codex', 'claude')
+    [string[]]$Clients = @('codex', 'claude'),
+    [switch]$InstallWatcher
 )
 $ErrorActionPreference = 'Stop'
 $AgentHubRepo = Split-Path -Parent $PSScriptRoot
@@ -13,7 +14,7 @@ if (-not (Test-Path $AgentHubVenvPython)) {
     py -3 -m venv (Join-Path $AgentHubRepo '.venv')
     if ($LASTEXITCODE -ne 0) { throw 'Python 3.11+ is required; virtual environment creation failed.' }
 }
-& $AgentHubVenvPython -c 'import sys; assert sys.version_info >= (3, 11), "Python 3.11+ is required"'
+& $AgentHubVenvPython -c 'import sys; sys.exit(sys.version_info < (3, 11))'
 if ($LASTEXITCODE -ne 0) { throw 'Python 3.11+ is required.' }
 & $AgentHubVenvPython -m pip install -r (Join-Path $AgentHubRepo 'requirements.lock')
 if ($LASTEXITCODE -ne 0) { throw 'Agent Hub dependency installation failed.' }
@@ -29,4 +30,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Agent Hub configuration failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Client setup failed.' }
 & $AgentHubVenvPython -m agent_hub.cli doctor
 if ($LASTEXITCODE -ne 0) { throw 'Doctor found a connection or credential problem.' }
-Write-Output "Setup complete. Start capture with: & '$AgentHubVenvPython' -m agent_hub.cli watch"
+if ($InstallWatcher) {
+    & (Join-Path $PSScriptRoot 'install-windows-watcher.ps1')
+} else {
+    Write-Output "Setup complete. Start capture with: & '$AgentHubVenvPython' -m agent_hub.cli watch"
+}
